@@ -38,6 +38,9 @@ parts:
       # Configuration.
       mkdir -p "${CRAFT_PART_INSTALL}/etc"
       sed -i 's|^#\s*Pid\.File=.*|Pid.File=/var/lib/waagent/waagent.pid|' config/waagent.conf
+      # cloud-init owns provisioning on this image; "auto" cannot detect it
+      # from inside the snap and falls back to mounting the provisioning DVD.
+      sed -i 's|^Provisioning\.Agent=.*|Provisioning.Agent=cloud-init|' config/waagent.conf
       cp config/waagent.conf "${CRAFT_PART_INSTALL}/etc/"
 
     stage-packages:
@@ -58,6 +61,10 @@ layout:
     bind: $SNAP_DATA/var/lib/waagent
   /var/log/azure:
     bind: $SNAP_DATA/var/log/azure
+  # The agent log path is hardcoded (no conf option) and /var/log is not
+  # writable under confinement.
+  /var/log/waagent.log:
+    bind-file: $SNAP_DATA/var/log/waagent.log
 
 plugs:
   mntctl:
